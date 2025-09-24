@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>M&A Currency Converter</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts - Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+
+        .card {
+            background-color: #ffffff;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            padding: 2.5rem;
+            transition: all 0.3s ease-in-out;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        .input-group input,
+        .input-group select {
+            border: 1px solid #d1d5db;
+            border-radius: 0.75rem;
+            padding: 0.75rem 1rem;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        .input-group input:focus,
+        .input-group select:focus {
+            outline: none;
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+    </style>
+</head>
+
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+
+    <div class="container mx-auto max-w-2xl">
+        <div class="card w-full">
+            <!-- Header -->
+            <div class="text-center mb-8">
+                <h1 class="text-3xl sm:text-4xl font-bold text-gray-800 mb-2">Currency Converter</h1>
+            </div>
+
+            <!-- Conversion Form -->
+            <div class="space-y-6">
+                <!-- Amount and Acronyms -->
+                <div>
+                    <label for="amount" class="block text-sm font-medium text-gray-700 mb-2">Amount</label>
+                    <div class="flex items-center space-x-2">
+                        <input type="number" id="amount" placeholder="e.g., 1,250" value="1"
+                            class="flex-1 w-full rounded-xl border border-gray-300 p-3 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 transition"
+                            step="0.01">
+                        <div class="flex space-x-2">
+                            <button id="thousandBtn"
+                                class="px-3 py-2 text-sm font-medium text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition">K</button>
+                            <button id="millionBtn"
+                                class="px-3 py-2 text-sm font-medium text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition">M</button>
+                            <button id="billionBtn"
+                                class="px-3 py-2 text-sm font-medium text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition">B</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- From and To Currencies -->
+                <div class="flex flex-col sm:flex-row items-center space-y-4 sm:space-y-0 sm:space-x-4">
+                    <div class="w-full sm:w-1/2">
+                        <label for="fromCurrency" class="block text-sm font-medium text-gray-700 mb-2">From</label>
+                        <select id="fromCurrency"
+                            class="w-full rounded-xl border border-gray-300 p-3 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 transition"></select>
+                    </div>
+
+                    <div class="hidden sm:block">
+                        <svg class="h-8 w-8 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd"
+                                d="M10 18a8 8 0 100-16 8 8 0 000 16zm-1-8a1 1 0 11-2 0 1 1 0 012 0zm7-2a1 1 0 100-2 1 1 0 000 2zm-7 5a1 1 0 11-2 0 1 1 0 012 0zm-1-2a1 1 0 100-2 1 1 0 000 2zm-2-1a1 1 0 11-2 0 1 1 0 012 0zm9 1a1 1 0 100-2 1 1 0 000 2zm-2-1a1 1 0 11-2 0 1 1 0 012 0z"
+                                clip-rule="evenodd" />
+                        </svg>
+                    </div>
+
+                    <div class="w-full sm:w-1/2">
+                        <label for="toCurrency" class="block text-sm font-medium text-gray-700 mb-2">To</label>
+                        <select id="toCurrency"
+                            class="w-full rounded-xl border border-gray-300 p-3 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 transition"></select>
+                    </div>
+                </div>
+
+                <!-- Rate Input Group -->
+                <div>
+                    <div>
+                        <label for="fxRate" class="block text-sm font-medium text-gray-700 mb-2">FX Rate</label>
+                        <input type="number" id="fxRate" placeholder="e.g., 1.10 for EUR/USD"
+                            class="w-full rounded-xl border border-gray-300 p-3 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 transition"
+                            step="0.0001">
+                    </div>
+                </div>
+
+                <!-- Converted Result -->
+                <div class="mt-8 text-center bg-indigo-50 p-6 rounded-2xl">
+                    <p class="text-sm font-medium text-indigo-700">Converted Amount</p>
+                    <div class="flex flex-col sm:flex-row items-center justify-center space-y-2 sm:space-y-0 sm:space-x-4 mt-2">
+                        <p id="convertedAmount" class="text-2xl sm:text-3xl font-bold text-indigo-900">
+                            0.00
+                        </p>
+                        <span id="toCurrencyUnit" class="text-lg font-medium text-indigo-600">EUR</span>
+                        <div class="flex space-x-2">
+                            <button id="outputThousandBtn"
+                                class="px-3 py-2 text-sm font-medium text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition">K</button>
+                            <button id="outputMillionBtn"
+                                class="px-3 py-2 text-sm font-medium text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition">M</button>
+                            <button id="outputBillionBtn"
+                                class="px-3 py-2 text-sm font-medium text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition">B</button>
+                        </div>
+                    </div>
+                    <!-- New summary line -->
+                    <p id="summaryLine" class="text-sm text-gray-500 mt-2"></p>
+                </div>
+
+                <!-- Error Message -->
+                <div id="error-message"
+                    class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-xl relative"
+                    role="alert">
+                    <span class="block sm:inline"></span>
+                </div>
+            </div>
+
+            <!-- Loader -->
+            <div id="loader" class="hidden text-center mt-4">
+                <svg class="animate-spin h-8 w-8 text-indigo-600 mx-auto" xmlns="http://www.w3.org/2000/svg"
+                    fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+                    </path>
+                </svg>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // UI element references
+            const amountInput = document.getElementById('amount');
+            const fromCurrencySelect = document.getElementById('fromCurrency');
+            const toCurrencySelect = document.getElementById('toCurrency');
+            const thousandBtn = document.getElementById('thousandBtn');
+            const millionBtn = document.getElementById('millionBtn');
+            const billionBtn = document.getElementById('billionBtn');
+            const convertedAmountSpan = document.getElementById('convertedAmount');
+            const toCurrencyUnitSpan = document.getElementById('toCurrencyUnit');
+            const errorMessage = document.getElementById('error-message');
+            const fxRateInput = document.getElementById('fxRate');
+            const outputThousandBtn = document.getElementById('outputThousandBtn');
+            const outputMillionBtn = document.getElementById('outputMillionBtn');
+            const outputBillionBtn = document.getElementById('outputBillionBtn');
+            const summaryLine = document.getElementById('summaryLine');
+
+            // State
+            let rawConvertedValue = 0;
+
+            const currencies = {
+                "USD": "United States Dollar",
+                "EUR": "Euro",
+                "JPY": "Japanese Yen",
+                "GBP": "British Pound",
+                "AUD": "Australian Dollar",
+                "CAD": "Canadian Dollar",
+                "CHF": "Swiss Franc",
+                "CNY": "Chinese Yuan",
+                "HKD": "Hong Kong Dollar",
+                "INR": "Indian Rupee",
+                "KRW": "South Korean Won",
+                "MXN": "Mexican Peso",
+                "SGD": "Singapore Dollar",
+                "SEK": "Swedish Krona",
+                "NZD": "New Zealand Dollar",
+                "BRL": "Brazilian Real",
+                "RUB": "Russian Ruble",
+                "ZAR": "South African Rand",
+                "SAR": "Saudi Riyal",
+                "AED": "UAE Dirham",
+                "THB": "Thai Baht"
+            };
+
+            const formatNumber = (num, multiplier = 1) => {
+                const parts = (num / multiplier).toString().split('.');
+                parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+                return parts.join('.');
+            };
+
+            const formatWithAcronyms = (num) => {
+                if (num >= 1000000000) {
+                    return (num / 1000000000).toFixed(2) + 'B';
+                }
+                if (num >= 1000000) {
+                    return (num / 1000000).toFixed(2) + 'M';
+                }
+                if (num >= 1000) {
+                    return (num / 1000).toFixed(2) + 'K';
+                }
+                return num.toString();
+            };
+
+            const showError = (message) => {
+                errorMessage.classList.remove('hidden');
+                errorMessage.querySelector('span').textContent = message;
+            };
+
+            const hideError = () => {
+                errorMessage.classList.add('hidden');
+            };
+
+            const populateCurrencies = () => {
+                const sortedCurrencies = Object.keys(currencies).sort();
+                sortedCurrencies.forEach(code => {
+                    const optionFrom = document.createElement('option');
+                    optionFrom.value = code;
+                    optionFrom.textContent = `${code} - ${currencies[code]}`;
+                    fromCurrencySelect.appendChild(optionFrom);
+
+                    const optionTo = document.createElement('option');
+                    optionTo.value = code;
+                    optionTo.textContent = `${code} - ${currencies[code]}`;
+                    toCurrencySelect.appendChild(optionTo);
+                });
+
+                // Set default values for M&A context
+                fromCurrencySelect.value = 'USD';
+                toCurrencySelect.value = 'EUR';
+            };
+
+            const convertCurrency = () => {
+                const amount = parseFloat(amountInput.value);
+                const toCurrency = toCurrencySelect.value;
+                const fromCurrency = fromCurrencySelect.value;
+                const rate = parseFloat(fxRateInput.value);
+
+                hideError();
+
+                if (isNaN(amount) || amount <= 0 || isNaN(rate) || rate <= 0) {
+                    rawConvertedValue = 0;
+                    convertedAmountSpan.textContent = '0.00';
+                    toCurrencyUnitSpan.textContent = toCurrency;
+                    summaryLine.textContent = ''; // Clear summary on error
+                    showError('Please enter a valid amount and rate.');
+                    return;
+                }
+                
+                rawConvertedValue = amount * rate;
+                convertedAmountSpan.textContent = formatNumber(rawConvertedValue);
+                toCurrencyUnitSpan.textContent = toCurrency;
+                
+                // Update the summary line with the acronyms
+                summaryLine.textContent = `${formatWithAcronyms(amount)} ${fromCurrency.toUpperCase()} with an exchange rate of ${rate} is ${formatWithAcronyms(rawConvertedValue)} ${toCurrency.toUpperCase()}`;
+            };
+
+            const handleInputAcronym = (multiplier) => {
+                let amount = parseFloat(amountInput.value);
+                if (isNaN(amount)) {
+                    amount = 1;
+                }
+                amountInput.value = amount * multiplier;
+                convertCurrency();
+            };
+
+            const handleOutputAcronym = (multiplier) => {
+                convertedAmountSpan.textContent = formatNumber(rawConvertedValue, multiplier);
+            };
+
+            // Event Listeners
+            amountInput.addEventListener('input', convertCurrency);
+            fromCurrencySelect.addEventListener('change', convertCurrency);
+            toCurrencySelect.addEventListener('change', convertCurrency);
+            fxRateInput.addEventListener('input', convertCurrency);
+
+            thousandBtn.addEventListener('click', () => handleInputAcronym(1000));
+            millionBtn.addEventListener('click', () => handleInputAcronym(1000000));
+            billionBtn.addEventListener('click', () => handleInputAcronym(1000000000));
+
+            outputThousandBtn.addEventListener('click', () => handleOutputAcronym(1000));
+            outputMillionBtn.addEventListener('click', () => handleOutputAcronym(1000000));
+            outputBillionBtn.addEventListener('click', () => handleOutputAcronym(1000000000));
+
+            // Initial setup
+            populateCurrencies();
+        });
+    </script>
+</body>
+
+</html>
