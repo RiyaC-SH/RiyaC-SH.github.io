@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>M&A Currency Converter</title>
+    <title>Currency Converter</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts - Inter -->
@@ -45,6 +45,13 @@
             border-color: #6366f1;
             box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
         }
+
+        /* Custom style for active button in tabs */
+        .tab-button.active {
+            background-color: #6366f1;
+            color: #ffffff;
+            box-shadow: 0 4px 6px -1px rgba(99, 102, 241, 0.4);
+        }
     </style>
 </head>
 
@@ -66,7 +73,7 @@
                         <input type="number" id="amount" placeholder="e.g., 1,250" value="1"
                             class="flex-1 w-full rounded-xl border border-gray-300 p-3 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 transition"
                             step="0.01">
-                        <div class="flex space-x-2">
+                        <div id="inputAcronyms" class="flex space-x-2">
                             <button id="thousandBtn"
                                 class="px-3 py-2 text-sm font-medium text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition">K</button>
                             <button id="millionBtn"
@@ -100,11 +107,40 @@
                     </div>
                 </div>
 
-                <!-- Rate Input Group -->
+                <!-- FX Rate Tabs -->
                 <div>
-                    <div>
-                        <label for="fxRate" class="block text-sm font-medium text-gray-700 mb-2">FX Rate</label>
-                        <input type="number" id="fxRate" placeholder="e.g., 1.10 for EUR/USD"
+                    <label class="block text-sm font-medium text-gray-700 mb-2">FX Rate</label>
+                    <div class="flex rounded-lg overflow-hidden mb-4 shadow-md">
+                        <button id="spotRateTab"
+                            class="tab-button flex-1 py-3 text-sm font-semibold text-gray-600 bg-gray-200 hover:bg-gray-300 transition"
+                            onclick="setActiveTab('spot')">Spot Rate</button>
+                        <button id="manualRateTab"
+                            class="tab-button flex-1 py-3 text-sm font-semibold text-gray-600 bg-gray-200 hover:bg-gray-300 transition active"
+                            onclick="setActiveTab('manual')">Manual Input</button>
+                    </div>
+
+                    <!-- Spot Rate Content -->
+                    <div id="spotRateContent" class="hidden space-y-3 p-4 bg-indigo-50 rounded-xl">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-medium text-indigo-700">Current Spot Rate:</span>
+                            <span id="spotRateDisplay" class="text-lg font-bold text-indigo-900">N/A</span>
+                        </div>
+                        <p id="spotRateDate" class="text-xs text-gray-500 italic text-right">
+                            Last Updated: N/A
+                        </p>
+                        <div id="spotRateLoader" class="hidden text-center text-indigo-600">
+                             <svg class="animate-spin h-5 w-5 mr-3 inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            Fetching rate...
+                        </div>
+                        <div id="spotRateError" class="hidden text-sm text-red-600 text-center"></div>
+                    </div>
+
+                    <!-- Manual Rate Content -->
+                    <div id="manualRateContent">
+                        <input type="number" id="fxRate" placeholder="e.g., 1.10 for EUR/USD" value="1.0"
                             class="w-full rounded-xl border border-gray-300 p-3 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 transition"
                             step="0.0001">
                     </div>
@@ -113,12 +149,13 @@
                 <!-- Converted Result -->
                 <div class="mt-8 text-center bg-indigo-50 p-6 rounded-2xl">
                     <p class="text-sm font-medium text-indigo-700">Converted Amount</p>
-                    <div class="flex flex-col sm:flex-row items-center justify-center space-y-2 sm:space-y-0 sm:space-x-4 mt-2">
+                    <div
+                        class="flex flex-col sm:flex-row items-center justify-center space-y-2 sm:space-y-0 sm:space-x-4 mt-2">
                         <p id="convertedAmount" class="text-2xl sm:text-3xl font-bold text-indigo-900">
                             0.00
                         </p>
                         <span id="toCurrencyUnit" class="text-lg font-medium text-indigo-600">EUR</span>
-                        <div class="flex space-x-2">
+                        <div id="outputAcronyms" class="flex space-x-2">
                             <button id="outputThousandBtn"
                                 class="px-3 py-2 text-sm font-medium text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition">K</button>
                             <button id="outputMillionBtn"
@@ -138,67 +175,73 @@
                     <span class="block sm:inline"></span>
                 </div>
             </div>
-
-            <!-- Loader -->
-            <div id="loader" class="hidden text-center mt-4">
-                <svg class="animate-spin h-8 w-8 text-indigo-600 mx-auto" xmlns="http://www.w3.org/2000/svg"
-                    fill="none" viewBox="0 0 24 24">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                    <path class="opacity-75" fill="currentColor"
-                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
-                    </path>
-                </svg>
-            </div>
         </div>
     </div>
 
     <script>
+        // Global Constants
+        const API_URL_BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
+        const MODEL = 'gemini-2.5-flash-preview-05-20';
+        const apiKey = ""; // Canvas will automatically provide this
+
         document.addEventListener('DOMContentLoaded', () => {
             // UI element references
             const amountInput = document.getElementById('amount');
             const fromCurrencySelect = document.getElementById('fromCurrency');
             const toCurrencySelect = document.getElementById('toCurrency');
+            const fxRateInput = document.getElementById('fxRate');
+
             const thousandBtn = document.getElementById('thousandBtn');
             const millionBtn = document.getElementById('millionBtn');
             const billionBtn = document.getElementById('billionBtn');
-            const convertedAmountSpan = document.getElementById('convertedAmount');
-            const toCurrencyUnitSpan = document.getElementById('toCurrencyUnit');
-            const errorMessage = document.getElementById('error-message');
-            const fxRateInput = document.getElementById('fxRate');
+
             const outputThousandBtn = document.getElementById('outputThousandBtn');
             const outputMillionBtn = document.getElementById('outputMillionBtn');
             const outputBillionBtn = document.getElementById('outputBillionBtn');
+
+            const convertedAmountSpan = document.getElementById('convertedAmount');
+            const toCurrencyUnitSpan = document.getElementById('toCurrencyUnit');
             const summaryLine = document.getElementById('summaryLine');
+            const errorMessage = document.getElementById('error-message');
+
+            // Tab references
+            const spotRateTab = document.getElementById('spotRateTab');
+            const manualRateTab = document.getElementById('manualRateTab');
+            const spotRateContent = document.getElementById('spotRateContent');
+            const manualRateContent = document.getElementById('manualRateContent');
+            const spotRateDisplay = document.getElementById('spotRateDisplay');
+            const spotRateDate = document.getElementById('spotRateDate');
+            const spotRateLoader = document.getElementById('spotRateLoader');
+            const spotRateError = document.getElementById('spotRateError');
 
             // State
             let rawConvertedValue = 0;
+            let activeInputAcronym = null; // Stores the active button element ID
+            let activeOutputAcronym = null; // Stores the active button element ID
+            let activeRateTab = 'manual'; // 'spot' or 'manual'
+            let spotRateValue = null; // Stores the fetched spot rate
+
+            const acronymMultipliers = {
+                'thousandBtn': 1000,
+                'millionBtn': 1000000,
+                'billionBtn': 1000000000
+            };
 
             const currencies = {
-                "USD": "United States Dollar",
-                "EUR": "Euro",
-                "JPY": "Japanese Yen",
-                "GBP": "British Pound",
-                "AUD": "Australian Dollar",
-                "CAD": "Canadian Dollar",
-                "CHF": "Swiss Franc",
-                "CNY": "Chinese Yuan",
-                "HKD": "Hong Kong Dollar",
-                "INR": "Indian Rupee",
-                "KRW": "South Korean Won",
-                "MXN": "Mexican Peso",
-                "SGD": "Singapore Dollar",
-                "SEK": "Swedish Krona",
-                "NZD": "New Zealand Dollar",
-                "BRL": "Brazilian Real",
-                "RUB": "Russian Ruble",
-                "ZAR": "South African Rand",
-                "SAR": "Saudi Riyal",
-                "AED": "UAE Dirham",
+                "USD": "United States Dollar", "EUR": "Euro", "JPY": "Japanese Yen", "GBP": "British Pound",
+                "AUD": "Australian Dollar", "CAD": "Canadian Dollar", "CHF": "Swiss Franc", "CNY": "Chinese Yuan",
+                "HKD": "Hong Kong Dollar", "INR": "Indian Rupee", "KRW": "South Korean Won", "MXN": "Mexican Peso",
+                "SGD": "Singapore Dollar", "SEK": "Swedish Krona", "NZD": "New Zealand Dollar", "BRL": "Brazilian Real",
+                "RUB": "Russian Ruble", "ZAR": "South African Rand", "SAR": "Saudi Riyal", "AED": "UAE Dirham",
                 "THB": "Thai Baht"
             };
 
+            // --- Utility Functions ---
+
             const formatNumber = (num, multiplier = 1) => {
-                const parts = (num / multiplier).toString().split('.');
+                const numToDisplay = num / multiplier;
+                // No rounding, just standard number formatting for comma separation
+                const parts = numToDisplay.toString().split('.');
                 parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
                 return parts.join('.');
             };
@@ -213,7 +256,8 @@
                 if (num >= 1000) {
                     return (num / 1000).toFixed(2) + 'K';
                 }
-                return num.toString();
+                // Use a larger precision for smaller numbers to avoid "0.00"
+                return num.toFixed(4).replace(/\.?0*$/, '');
             };
 
             const showError = (message) => {
@@ -224,6 +268,8 @@
             const hideError = () => {
                 errorMessage.classList.add('hidden');
             };
+
+            // --- UI Setup ---
 
             const populateCurrencies = () => {
                 const sortedCurrencies = Object.keys(currencies).sort();
@@ -239,65 +285,234 @@
                     toCurrencySelect.appendChild(optionTo);
                 });
 
-                // Set default values for M&A context
+                // Set default values
                 fromCurrencySelect.value = 'USD';
                 toCurrencySelect.value = 'EUR';
             };
+
+            // --- Button/Tab State Management ---
+
+            const updateAcronymButtonUI = (group, activeId) => {
+                const container = document.getElementById(group);
+                if (!container) return;
+
+                const buttons = container.querySelectorAll('button');
+                buttons.forEach(button => {
+                    button.classList.remove('bg-indigo-600', 'text-white', 'hover:bg-indigo-700');
+                    button.classList.add('bg-gray-200', 'text-gray-700', 'hover:bg-gray-300');
+
+                    if (button.id === activeId) {
+                        button.classList.add('bg-indigo-600', 'text-white', 'hover:bg-indigo-700');
+                        button.classList.remove('bg-gray-200', 'text-gray-700', 'hover:bg-gray-300');
+                    }
+                });
+            };
+
+            window.setActiveTab = (tabName) => {
+                activeRateTab = tabName;
+
+                // Update Tab Button Styles
+                spotRateTab.classList.remove('active');
+                manualRateTab.classList.remove('active');
+                spotRateTab.classList.remove('bg-indigo-600', 'text-white');
+                manualRateTab.classList.remove('bg-indigo-600', 'text-white');
+
+                if (tabName === 'spot') {
+                    spotRateTab.classList.add('active', 'bg-indigo-600', 'text-white');
+                    manualRateTab.classList.add('bg-gray-200', 'text-gray-600');
+                    spotRateContent.classList.remove('hidden');
+                    manualRateContent.classList.add('hidden');
+                    // Automatically trigger fetch when switching to Spot Rate
+                    fetchSpotRate();
+                } else { // 'manual'
+                    manualRateTab.classList.add('active', 'bg-indigo-600', 'text-white');
+                    spotRateTab.classList.add('bg-gray-200', 'text-gray-600');
+                    manualRateContent.classList.remove('hidden');
+                    spotRateContent.classList.add('hidden');
+                    // Trigger conversion based on manual input
+                    convertCurrency();
+                }
+            };
+
+            // --- Data Fetching (Gemini API with Google Search Grounding) ---
+
+            const fetchSpotRate = async (retries = 3) => {
+                const fromCurrency = fromCurrencySelect.value;
+                const toCurrency = toCurrencySelect.value;
+
+                spotRateDisplay.textContent = '...';
+                spotRateDate.textContent = 'Last Updated: Fetching...';
+                spotRateLoader.classList.remove('hidden');
+                spotRateError.classList.add('hidden');
+                
+                // Clear the current rate so manual input doesn't interfere
+                spotRateValue = null; 
+                convertCurrency();
+
+                const userQuery = `What is the current live exchange rate for ${fromCurrency} to ${toCurrency}? Give the numeric rate only.`;
+
+                const payload = {
+                    contents: [{ parts: [{ text: userQuery }] }],
+                    tools: [{ "google_search": {} }],
+                };
+                
+                const apiUrl = `${API_URL_BASE}${MODEL}:generateContent?key=${apiKey}`;
+
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) throw new Error(`API returned status ${response.status}`);
+                    
+                    const result = await response.json();
+                    
+                    const candidate = result.candidates?.[0];
+                    const text = candidate?.content?.parts?.[0]?.text || '';
+                    
+                    // Attempt to parse the text response into a number
+                    const rateMatch = text.match(/(\d+\.?\d*)/);
+                    const rate = rateMatch ? parseFloat(rateMatch[1]) : NaN;
+
+                    if (isNaN(rate) || rate <= 0) {
+                        throw new Error("Could not parse a valid rate from the response.");
+                    }
+                    
+                    // Success! Update state and UI
+                    spotRateValue = rate;
+                    spotRateDisplay.textContent = rate.toFixed(6); 
+                    
+                    // Extract date information from grounding metadata if available
+                    let dateInfo = "N/A";
+                    const groundingMetadata = candidate.groundingMetadata;
+                    if (groundingMetadata && groundingMetadata.groundingAttributions) {
+                        // Attempt to extract the date from the first source
+                        const firstSource = groundingMetadata.groundingAttributions[0].web;
+                        if (firstSource && firstSource.uri) {
+                            dateInfo = `Source: ${new URL(firstSource.uri).hostname}`;
+                        }
+                    }
+
+                    spotRateDate.textContent = `Last Updated: ${new Date().toLocaleTimeString()} (${dateInfo})`;
+                    
+                } catch (error) {
+                    console.error("Spot rate fetch failed:", error);
+                    if (retries > 0) {
+                        // Exponential backoff
+                        await new Promise(resolve => setTimeout(resolve, (3 - retries) * 1000 + 1000));
+                        return fetchSpotRate(retries - 1);
+                    }
+                    spotRateValue = null;
+                    spotRateDisplay.textContent = 'ERROR';
+                    spotRateDate.textContent = 'Last Updated: Failed';
+                    spotRateError.classList.remove('hidden');
+                    spotRateError.textContent = 'Could not fetch spot rate. Please use Manual Input.';
+                } finally {
+                    spotRateLoader.classList.add('hidden');
+                    convertCurrency(); // Always convert after fetching/failing
+                }
+            };
+
+            // --- Conversion Logic ---
 
             const convertCurrency = () => {
                 const amount = parseFloat(amountInput.value);
                 const toCurrency = toCurrencySelect.value;
                 const fromCurrency = fromCurrencySelect.value;
-                const rate = parseFloat(fxRateInput.value);
+                let rate = null;
 
                 hideError();
 
-                if (isNaN(amount) || amount <= 0 || isNaN(rate) || rate <= 0) {
+                if (activeRateTab === 'spot') {
+                    rate = spotRateValue;
+                } else {
+                    rate = parseFloat(fxRateInput.value);
+                }
+
+                // Input validation
+                if (isNaN(amount) || amount <= 0) {
                     rawConvertedValue = 0;
                     convertedAmountSpan.textContent = '0.00';
                     toCurrencyUnitSpan.textContent = toCurrency;
-                    summaryLine.textContent = ''; // Clear summary on error
-                    showError('Please enter a valid amount and rate.');
+                    summaryLine.textContent = '';
+                    showError('Please enter a valid amount.');
                     return;
                 }
-                
+
+                if (isNaN(rate) || rate <= 0) {
+                    rawConvertedValue = 0;
+                    convertedAmountSpan.textContent = '0.00';
+                    toCurrencyUnitSpan.textContent = toCurrency;
+                    summaryLine.textContent = '';
+                    if (activeRateTab === 'spot') {
+                         // Error is already shown by fetchSpotRate
+                    } else {
+                        showError('Please enter a valid FX Rate or switch to Spot Rate.');
+                    }
+                    return;
+                }
+
+                // Perform conversion
                 rawConvertedValue = amount * rate;
-                convertedAmountSpan.textContent = formatNumber(rawConvertedValue);
-                toCurrencyUnitSpan.textContent = toCurrency;
                 
+                // Use the currently active output acronym multiplier for display
+                const currentOutputMultiplier = activeOutputAcronym ? acronymMultipliers[activeOutputAcronym] : 1;
+
+                convertedAmountSpan.textContent = formatNumber(rawConvertedValue, currentOutputMultiplier);
+                toCurrencyUnitSpan.textContent = toCurrency;
+
                 // Update the summary line with the acronyms
-                summaryLine.textContent = `${formatWithAcronyms(amount)} ${fromCurrency.toUpperCase()} with an exchange rate of ${rate} is ${formatWithAcronyms(rawConvertedValue)} ${toCurrency.toUpperCase()}`;
+                summaryLine.textContent = `${formatWithAcronyms(amount)} ${fromCurrency.toUpperCase()} with an exchange rate of ${rate.toFixed(4).replace(/\.?0*$/, '')} is ${formatWithAcronyms(rawConvertedValue)} ${toCurrency.toUpperCase()}`;
             };
 
-            const handleInputAcronym = (multiplier) => {
+            // --- Event Handlers ---
+
+            const handleInputAcronym = (id, multiplier) => {
                 let amount = parseFloat(amountInput.value);
                 if (isNaN(amount)) {
                     amount = 1;
                 }
                 amountInput.value = amount * multiplier;
+                activeInputAcronym = id;
+                updateAcronymButtonUI('inputAcronyms', id);
                 convertCurrency();
             };
 
-            const handleOutputAcronym = (multiplier) => {
+            const handleOutputAcronym = (id, multiplier) => {
+                activeOutputAcronym = id;
+                updateAcronymButtonUI('outputAcronyms', id);
                 convertedAmountSpan.textContent = formatNumber(rawConvertedValue, multiplier);
             };
 
             // Event Listeners
             amountInput.addEventListener('input', convertCurrency);
-            fromCurrencySelect.addEventListener('change', convertCurrency);
-            toCurrencySelect.addEventListener('change', convertCurrency);
+            fromCurrencySelect.addEventListener('change', () => { 
+                if (activeRateTab === 'spot') fetchSpotRate(); 
+                convertCurrency();
+            });
+            toCurrencySelect.addEventListener('change', () => { 
+                if (activeRateTab === 'spot') fetchSpotRate(); 
+                convertCurrency();
+            });
             fxRateInput.addEventListener('input', convertCurrency);
 
-            thousandBtn.addEventListener('click', () => handleInputAcronym(1000));
-            millionBtn.addEventListener('click', () => handleInputAcronym(1000000));
-            billionBtn.addEventListener('click', () => handleInputAcronym(1000000000));
+            // Input Acronyms
+            thousandBtn.addEventListener('click', () => handleInputAcronym('thousandBtn', acronymMultipliers.thousandBtn));
+            millionBtn.addEventListener('click', () => handleInputAcronym('millionBtn', acronymMultipliers.millionBtn));
+            billionBtn.addEventListener('click', () => handleInputAcronym('billionBtn', acronymMultipliers.billionBtn));
 
-            outputThousandBtn.addEventListener('click', () => handleOutputAcronym(1000));
-            outputMillionBtn.addEventListener('click', () => handleOutputAcronym(1000000));
-            outputBillionBtn.addEventListener('click', () => handleOutputAcronym(1000000000));
-
+            // Output Acronyms
+            outputThousandBtn.addEventListener('click', () => handleOutputAcronym('outputThousandBtn', acronymMultipliers.thousandBtn));
+            outputMillionBtn.addEventListener('click', () => handleOutputAcronym('outputMillionBtn', acronymMultipliers.millionBtn));
+            outputBillionBtn.addEventListener('click', () => handleOutputAcronym('outputBillionBtn', acronymMultipliers.billionBtn));
+            
             // Initial setup
             populateCurrencies();
+            // Initialize tab state to manual and update UI
+            setActiveTab('manual');
+            convertCurrency();
         });
     </script>
 </body>
